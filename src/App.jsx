@@ -1,13 +1,17 @@
-import { AuthLayout } from '/src/features/auth/AuthLayout'
+import { useEffect } from 'react'
+import { RouterProvider } from 'react-router-dom'
+
+import { router } from './app/router'
+import { useAuthStore } from './features/auth/store/authStore'
 
 function App() {
-	return (
-		<>
-			<section>
-				<AuthLayout />
-			</section>
-		</>
-	)
+	const initializeAuth = useAuthStore(state => state.initializeAuth)
+
+	useEffect(() => {
+		initializeAuth()
+	}, [initializeAuth])
+
+	return <RouterProvider router={router} />
 }
 
 export default App

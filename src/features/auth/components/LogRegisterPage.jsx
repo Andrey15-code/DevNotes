@@ -11,7 +11,10 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { loginSchema, registerSchema } from '../schemas/aythShemas.js'
+import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
+
+import { loginSchema, registerSchema } from '../schemas/authSchemas.js'
 import { useAuthStore } from '../store/authStore'
 
 export const LogRegisterPage = () => {
@@ -19,12 +22,16 @@ export const LogRegisterPage = () => {
 	const [showPassword, setShowPassword] = useState(false)
 
 	const login = useAuthStore(state => state.login)
+	const register = useAuthStore(state => state.register)
 	const logout = useAuthStore(state => state.logout)
+
 	const user = useAuthStore(state => state.user)
 	const isAuthenticated = useAuthStore(state => state.isAuthenticated)
 
+	const navigate = useNavigate()
+
 	const {
-		register,
+		register: registerField,
 		handleSubmit,
 		reset,
 		formState: { errors, isSubmitting }
@@ -34,14 +41,32 @@ export const LogRegisterPage = () => {
 		shouldUnregister: true
 	})
 
-	const onSubmit = data => {
-		const userData = {
-			username: isRegister ? data.username : data.email.split('@')[0],
-			email: data.email
-		}
+	const onSubmit = async data => {
+		try {
+			if (isRegister) {
+				await register({
+					username: data.username,
+					email: data.email,
+					password: data.password
+				})
 
-		login(userData)
-		reset()
+				toast.success('Account created successfully')
+			} else {
+				await login({
+					email: data.email,
+					password: data.password
+				})
+
+				toast.success('Logged in successfully')
+			}
+
+			reset()
+			navigate('/dashboard')
+		} catch (error) {
+			const message = error.response?.data?.message || 'Something went wrong'
+
+			toast.error(message)
+		}
 	}
 
 	const switchMode = mode => {
@@ -50,9 +75,14 @@ export const LogRegisterPage = () => {
 		setShowPassword(false)
 	}
 
-	const handleLogout = () => {
-		logout()
-		reset()
+	const handleLogout = async () => {
+		try {
+			await logout()
+			reset()
+			toast.success('Logged out successfully')
+		} catch (error) {
+			toast.error(error.response?.data?.message || 'Failed to log out')
+		}
 	}
 
 	const inputClass =
@@ -62,7 +92,6 @@ export const LogRegisterPage = () => {
 
 	return (
 		<div className="mx-auto w-full max-w-130 rounded-xl border border-zinc-700 bg-zinc-950/80 text-zinc-100 shadow-2xl">
-			{/* Authenticated */}
 			{isAuthenticated ? (
 				<div className="p-7">
 					<h2 className="text-2xl font-semibold">Welcome, {user?.username}!</h2>
@@ -139,7 +168,7 @@ export const LogRegisterPage = () => {
 									<input
 										type="text"
 										placeholder="Your username"
-										{...register('username')}
+										{...registerField('username')}
 										className={inputClass}
 									/>
 
@@ -164,7 +193,7 @@ export const LogRegisterPage = () => {
 									<input
 										type="email"
 										placeholder="you@example.com"
-										{...register('email')}
+										{...registerField('email')}
 										className="w-full bg-transparent py-3 text-white outline-none placeholder:text-zinc-600 [&:-webkit-autofill]:[-webkit-text-fill-color:white] [&:-webkit-autofill]:[transition:background-color:9999s_ease-in-out_0s]"
 									/>
 								</div>
@@ -189,13 +218,13 @@ export const LogRegisterPage = () => {
 									<input
 										type={showPassword ? 'text' : 'password'}
 										placeholder="Enter your password"
-										{...register('password')}
+										{...registerField('password')}
 										className="w-full bg-transparent py-3 text-white outline-none placeholder:text-zinc-600 [&:-webkit-autofill]:[-webkit-text-fill-color:white] [&:-webkit-autofill]:[transition:background-color:9999s_ease-in-out_0s]"
 									/>
 
 									<button
 										type="button"
-										onClick={() => setShowPassword(!showPassword)}
+										onClick={() => setShowPassword(prev => !prev)}
 										className="text-zinc-400 hover:text-white"
 										aria-label="Toggle password visibility"
 									>
@@ -218,7 +247,7 @@ export const LogRegisterPage = () => {
 									<input
 										type="password"
 										placeholder="Repeat your password"
-										{...register('confirmPassword')}
+										{...registerField('confirmPassword')}
 										className={inputClass}
 									/>
 
@@ -244,6 +273,9 @@ export const LogRegisterPage = () => {
 									<button
 										type="button"
 										className="text-zinc-300 underline underline-offset-4 hover:text-white"
+										onClick={() =>
+											toast.info('Password recovery is coming soon')
+										}
 									>
 										Forgot password?
 									</button>
@@ -275,6 +307,7 @@ export const LogRegisterPage = () => {
 
 						<button
 							type="button"
+							onClick={() => toast.info('GitHub authentication is coming soon')}
 							className="flex w-full items-center justify-center gap-3 rounded-lg border border-zinc-700 py-3 transition-colors hover:bg-zinc-900"
 						>
 							<GitFork size={20} />
